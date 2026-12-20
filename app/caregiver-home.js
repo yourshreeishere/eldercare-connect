@@ -10,17 +10,22 @@ import {
   TouchableOpacity,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { useRouter } from "expo-router";
 import { useAuth } from "../context/AuthContext";
+import { useLanguage } from "../context/LanguageContext";
 import { supabase } from "../lib/supabase";
 import BigButton from "../components/BigButton";
-import { useRouter } from "expo-router";
 import LogCard from "../components/LogCard";
+import LanguagePicker from "../components/LanguagePicker";
 import useRealtimeRefresh from "../hooks/useRealtimeRefresh";
+import { hapticSuccess, hapticError } from "../lib/haptics";
 import { COLORS, FONT, SPACING, RADIUS } from "../constants/theme";
 
 export default function CaregiverHome() {
   const { familyId, signOut } = useAuth();
+  const { t } = useLanguage();
   const router = useRouter();
+
   const [meds, setMeds] = useState([]);
   const [emergencyProfiles, setEmergencyProfiles] = useState([]);
   const [loadingData, setLoadingData] = useState(true);
@@ -80,7 +85,7 @@ export default function CaregiverHome() {
 
   async function addMedication() {
     if (!newMedName.trim()) {
-      Alert.alert("Missing info", "Please enter a medication name.");
+      Alert.alert(t("auth.missingInfo"), t("caregiver.missingMedName"));
       return;
     }
 
@@ -94,10 +99,12 @@ export default function CaregiverHome() {
     setAddingMed(false);
 
     if (error) {
-      Alert.alert("Could not add medication", error.message);
+      hapticError();
+      Alert.alert(t("caregiver.addFailedTitle"), error.message);
       return;
     }
 
+    hapticSuccess();
     setNewMedName("");
     loadData();
   }
@@ -113,9 +120,12 @@ export default function CaregiverHome() {
     setClearingEmergency(false);
 
     if (error) {
-      Alert.alert("Could not clear alert", error.message);
+      hapticError();
+      Alert.alert(t("caregiver.clearFailedTitle"), error.message);
       return;
     }
+
+    hapticSuccess();
     loadData();
   }
 
@@ -125,30 +135,34 @@ export default function CaregiverHome() {
     <SafeAreaView style={styles.safe} edges={["top", "bottom"]}>
       <ScrollView
         contentContainerStyle={styles.content}
+        keyboardShouldPersistTaps="handled"
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
       >
-        <Text style={styles.heading}>Caregiver Dashboard</Text>
+        <Text style={styles.heading} accessibilityRole="header">
+          {t("caregiver.title")}
+        </Text>
+
         <BigButton
-          label="Manage reminders"
+          label={t("caregiver.manageReminders")}
           variant="neutral"
           onPress={() => router.push("/reminders")}
           height={56}
         />
         <BigButton
-          label="Manage Memory Lane"
+          label={t("caregiver.manageMemoryLane")}
           variant="neutral"
           onPress={() => router.push("/manage-memories")}
           height={56}
         />
 
         {hasEmergency && (
-          <View style={styles.emergencyBanner}>
+          <View style={styles.emergencyBanner} accessibilityRole="alert">
             <Text style={styles.emergencyBannerText}>
-              Emergency alert active for {emergencyProfiles.length} family member(s).
+              {t("caregiver.emergencyBanner", { count: emergencyProfiles.length })}
             </Text>
             <View style={styles.emergencyAction}>
               <BigButton
-                label="Mark as handled"
+                label={t("caregiver.markHandled")}
                 variant="neutral"
                 loading={clearingEmergency}
                 onPress={clearEmergency}
@@ -160,25 +174,26 @@ export default function CaregiverHome() {
 
         {!loadingData && familyId && (
           <View style={styles.codeCard}>
-            <Text style={styles.codeLabel}>Your family code</Text>
-            <Text style={styles.codeValue} selectable>{familyId}</Text>
-            <Text style={styles.codeHint}>
-              Share this with the elderly person you're caring for — they'll enter it during signup.
+            <Text style={styles.codeLabel}>{t("caregiver.familyCode")}</Text>
+            <Text style={styles.codeValue} selectable>
+              {familyId}
             </Text>
+            <Text style={styles.codeHint}>{t("caregiver.familyCodeHint")}</Text>
           </View>
         )}
 
         <View style={styles.addCard}>
-          <Text style={styles.sectionTitle}>Add a medication</Text>
+          <Text style={styles.sectionTitle}>{t("caregiver.addMed")}</Text>
           <TextInput
             style={styles.input}
-            placeholder="e.g. Blood pressure tablet"
-            placeholderTextColor="#999"
+            placeholder={t("caregiver.medPlaceholder")}
+            placeholderTextColor="#6B7280"
+            accessibilityLabel={t("caregiver.addMed")}
             value={newMedName}
             onChangeText={setNewMedName}
           />
           <BigButton
-            label="Add medication"
+            label={t("caregiver.addMedButton")}
             variant="primary"
             loading={addingMed}
             onPress={addMedication}
@@ -186,12 +201,12 @@ export default function CaregiverHome() {
           />
         </View>
 
-        <Text style={styles.sectionTitle}>Medication status</Text>
+        <Text style={styles.sectionTitle}>{t("caregiver.medStatus")}</Text>
 
-        {loadingData && <Text style={styles.infoText}>Loading...</Text>}
+        {loadingData && <Text style={styles.infoText}>{t("common.loading")}</Text>}
 
         {!loadingData && meds.length === 0 && (
-          <Text style={styles.infoText}>No medications added yet.</Text>
+          <Text style={styles.infoText}>{t("caregiver.noMeds")}</Text>
         )}
 
         {meds.map((med) => (
@@ -203,9 +218,13 @@ export default function CaregiverHome() {
           />
         ))}
 
+        <View style={styles.languageSection}>
+          <LanguagePicker />
+        </View>
+
         <View style={styles.signOutSection}>
-          <TouchableOpacity style={styles.signOutButton} onPress={signOut}>
-            <Text style={styles.signOutText}>Sign out</Text>
+          <TouchableOpacity style={styles.signOutButton} onPress={signOut} accessibilityRole="button">
+            <Text style={styles.signOutText}>{t("common.signOut")}</Text>
           </TouchableOpacity>
         </View>
       </ScrollView>
@@ -226,9 +245,10 @@ const styles = StyleSheet.create({
   codeHint: { fontSize: FONT.small, color: COLORS.textMuted, marginTop: SPACING.xs },
   addCard: { backgroundColor: COLORS.surface, borderRadius: RADIUS.md, padding: SPACING.md, marginBottom: SPACING.lg },
   sectionTitle: { fontSize: FONT.heading, fontWeight: "700", color: COLORS.text, marginBottom: SPACING.sm },
-  input: { borderWidth: 1, borderColor: COLORS.border, borderRadius: RADIUS.md, paddingHorizontal: SPACING.sm, paddingVertical: SPACING.sm, fontSize: FONT.small, marginBottom: SPACING.sm, backgroundColor: COLORS.white },
+  input: { borderWidth: 1, borderColor: COLORS.border, borderRadius: RADIUS.md, paddingHorizontal: SPACING.sm, minHeight: 56, fontSize: FONT.label, marginBottom: SPACING.sm, backgroundColor: COLORS.white, color: COLORS.text },
   infoText: { fontSize: FONT.small, color: COLORS.textMuted, marginBottom: SPACING.md },
-  signOutSection: { marginTop: SPACING.lg, alignItems: "center" },
-  signOutButton: { paddingVertical: SPACING.sm, paddingHorizontal: SPACING.lg },
-  signOutText: { color: COLORS.danger, fontWeight: "700", fontSize: FONT.small },
+  languageSection: { marginTop: SPACING.lg },
+  signOutSection: { marginTop: SPACING.md, alignItems: "center" },
+  signOutButton: { minHeight: 48, justifyContent: "center", paddingHorizontal: SPACING.lg },
+  signOutText: { color: COLORS.danger, fontWeight: "700", fontSize: FONT.label },
 });

@@ -1,54 +1,13 @@
-import { useCallback, useEffect, useState } from "react";
 import { View, Text, StyleSheet } from "react-native";
 import { useAuth } from "../context/AuthContext";
-import { supabase } from "../lib/supabase";
+import { useLanguage } from "../context/LanguageContext";
 import ErrorCard from "./ErrorCard";
-import useRealtimeRefresh from "../hooks/useRealtimeRefresh";
-import { describeWhen } from "../lib/describeWhen";
+import { describeWhen, isToday } from "../lib/describeWhen";
 import { COLORS, FONT, SPACING, RADIUS } from "../constants/theme";
 
-export default function UpcomingReminders() {
+export default function UpcomingReminders({ items, loading, failed, onRetry }) {
     const { familyId } = useAuth();
-    const [items, setItems] = useState([]);
-    const [loading, setLoading] = useState(true);
-    const [failed, setFailed] = useState(false);
-
-    const load = useCallback(async () => {
-        if (!familyId) {
-            setItems([]);
-            setLoading(false);
-            return;
-        }
-
-        const since = new Date(Date.now() - 60 * 60 * 1000).toISOString();
-        const { data, error } = await supabase
-            .from("reminders")
-            .select("id, title, notes, event_at")
-            .eq("family_id", familyId)
-            .gte("event_at", since)
-            .order("event_at", { ascending: true })
-            .limit(5);
-
-        if (error) {
-            console.log("Error loading reminders:", error.message);
-            setFailed(true);
-        } else {
-            setItems(data);
-            setFailed(false);
-        }
-        setLoading(false);
-    }, [familyId]);
-
-    useEffect(() => {
-        load();
-    }, [load]);
-
-    useRealtimeRefresh({
-        channelName: `reminders-${familyId}`,
-        enabled: Boolean(familyId),
-        subscriptions: [{ table: "reminders", filter: `family_id=eq.${familyId}` }],
-        onChange: load,
-    });
+    const { t } = useLanguage();
 
     if (loading || !familyId) {
         return null;
@@ -57,9 +16,9 @@ export default function UpcomingReminders() {
     if (failed && items.length === 0) {
         return (
             <ErrorCard
-                title="Could not load events"
-                message="Please check your internet connection."
-                onRetry={load}
+                title={t("upcoming.loadFailedTitle")}
+                message={t("common.checkConnection")}
+                onRetry={onRetry}
             />
         );
     }
@@ -67,22 +26,23 @@ export default function UpcomingReminders() {
     if (items.length === 0) {
         return (
             <View style={styles.card}>
-                <Text style={styles.label}>Coming up</Text>
-                <Text style={styles.empty}>Nothing coming up.</Text>
+                <Text style={styles.label}>{t("upcoming.title")}</Text>
+                <Text style={styles.empty}>{t("upcoming.none")}</Text>
             </View>
         );
     }
 
     const next = items[0];
     const rest = items.slice(1);
-    const nextWhen = describeWhen(new Date(next.event_at));
-    const nextIsToday = nextWhen.startsWith("Today");
+    const nextDate = new Date(next.event_at);
+    const nextWhen = describeWhen(nextDate, t);
+    const nextIsToday = isToday(nextDate);
     const nextSpoken = `${next.title}. ${nextWhen}.${next.notes ? ` ${next.notes}.` : ""}`;
 
     return (
         <View style={styles.card}>
             <Text style={styles.label} accessibilityRole="header">
-                Coming up
+                {t("upcoming.title")}
             </Text>
 
             <View accessible accessibilityLabel={nextSpoken}>
@@ -92,7 +52,7 @@ export default function UpcomingReminders() {
             </View>
 
             {rest.map((item) => {
-                const when = describeWhen(new Date(item.event_at));
+                const when = describeWhen(new Date(item.event_at), t);
                 return (
                     <View
                         key={item.id}

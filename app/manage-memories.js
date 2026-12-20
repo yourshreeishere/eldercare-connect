@@ -13,6 +13,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Redirect, useRouter } from "expo-router";
 import * as ImagePicker from "expo-image-picker";
 import { useAuth } from "../context/AuthContext";
+import { useLanguage } from "../context/LanguageContext";
 import { supabase } from "../lib/supabase";
 import { attachPhotoUrls, MEMORY_BUCKET } from "../lib/memoryPhotos";
 import BigButton from "../components/BigButton";
@@ -33,11 +34,12 @@ function extensionFor(contentType) {
 
 export default function ManageMemoriesScreen() {
     const { familyId, role } = useAuth();
+    const { t } = useLanguage();
     const router = useRouter();
 
     const [items, setItems] = useState([]);
     const [loading, setLoading] = useState(true);
-    const [loadError, setLoadError] = useState(null);
+    const [loadFailed, setLoadFailed] = useState(false);
     const [refreshing, setRefreshing] = useState(false);
     const [name, setName] = useState("");
     const [relationship, setRelationship] = useState("");
@@ -59,10 +61,10 @@ export default function ManageMemoriesScreen() {
 
         if (error) {
             console.log("Error loading memories:", error.message);
-            setLoadError("We couldn't load the family photos.");
+            setLoadFailed(true);
         } else {
             setItems(await attachPhotoUrls(data));
-            setLoadError(null);
+            setLoadFailed(false);
         }
         setLoading(false);
     }, [familyId]);
@@ -105,11 +107,11 @@ export default function ManageMemoriesScreen() {
         const cleanRelationship = relationship.trim();
 
         if (!cleanName || !cleanRelationship) {
-            Alert.alert("Missing info", "Please enter the person's name and how they are related.");
+            Alert.alert(t("auth.missingInfo"), t("memory.missingFields"));
             return;
         }
         if (!photo) {
-            Alert.alert("Missing photo", "Please choose a photo first.");
+            Alert.alert(t("memory.missingPhotoTitle"), t("memory.missingPhoto"));
             return;
         }
 
@@ -143,7 +145,7 @@ export default function ManageMemoriesScreen() {
             console.log("Save memory failed:", e.message);
             hapticError();
             setSaving(false);
-            Alert.alert("Could not save", "That did not save. Please check your connection and try again.");
+            Alert.alert(t("common.saveFailedTitle"), t("common.saveFailedBody"));
             return;
         }
 
@@ -156,9 +158,9 @@ export default function ManageMemoriesScreen() {
     }
 
     function confirmDelete(item) {
-        Alert.alert("Delete this person?", item.person_name, [
-            { text: "Cancel", style: "cancel" },
-            { text: "Delete", style: "destructive", onPress: () => deleteMemory(item) },
+        Alert.alert(t("memory.deleteTitle"), item.person_name, [
+            { text: t("common.cancel"), style: "cancel" },
+            { text: t("common.delete"), style: "destructive", onPress: () => deleteMemory(item) },
         ]);
     }
 
@@ -172,7 +174,7 @@ export default function ManageMemoriesScreen() {
         if (error || !data || data.length === 0) {
             console.log("Delete memory failed:", error ? error.message : "no rows deleted");
             hapticError();
-            Alert.alert("Could not delete", "Please try again.");
+            Alert.alert(t("common.deleteFailedTitle"), t("common.deleteFailedBody"));
             return;
         }
 
@@ -201,18 +203,18 @@ export default function ManageMemoriesScreen() {
                 refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
             >
                 <Text style={styles.heading} accessibilityRole="header">
-                    Memory Lane
+                    {t("memory.manageTitle")}
                 </Text>
 
                 <View style={styles.card}>
-                    <Text style={styles.sectionTitle}>Add a person</Text>
+                    <Text style={styles.sectionTitle}>{t("memory.addPerson")}</Text>
 
                     {photo ? (
                         <Image source={{ uri: photo.uri }} style={styles.preview} resizeMode="cover" />
                     ) : null}
 
                     <BigButton
-                        label={photo ? "Choose a different photo" : "Choose a photo"}
+                        label={photo ? t("memory.changePhoto") : t("memory.choosePhoto")}
                         variant="neutral"
                         onPress={pickPhoto}
                         height={56}
@@ -220,24 +222,24 @@ export default function ManageMemoriesScreen() {
 
                     <TextInput
                         style={styles.input}
-                        placeholder="Name, e.g. Priya"
+                        placeholder={t("memory.namePlaceholder")}
                         placeholderTextColor="#6B7280"
-                        accessibilityLabel="Name"
+                        accessibilityLabel={t("memory.nameLabel")}
                         value={name}
                         onChangeText={setName}
                     />
                     <TextInput
                         style={styles.input}
-                        placeholder="How related, e.g. daughter"
+                        placeholder={t("memory.relationshipPlaceholder")}
                         placeholderTextColor="#6B7280"
-                        accessibilityLabel="How related"
+                        accessibilityLabel={t("memory.relationshipLabel")}
                         value={relationship}
                         onChangeText={setRelationship}
                     />
-                    <Text style={styles.hint}>It will be read aloud as: This is [name], your [relationship].</Text>
+                    <Text style={styles.hint}>{t("memory.spokenHint")}</Text>
 
                     <BigButton
-                        label="Save person"
+                        label={t("memory.savePerson")}
                         variant="primary"
                         loading={saving}
                         onPress={saveMemory}
@@ -245,14 +247,14 @@ export default function ManageMemoriesScreen() {
                     />
                 </View>
 
-                <Text style={styles.sectionTitle}>Family photos</Text>
+                <Text style={styles.sectionTitle}>{t("memory.familyPhotos")}</Text>
 
-                {!!loadError && <ErrorCard message={loadError} onRetry={load} />}
+                {loadFailed && <ErrorCard message={t("memory.loadFailed")} onRetry={load} />}
 
-                {loading && !loadError && <Text style={styles.info}>Loading...</Text>}
+                {loading && !loadFailed && <Text style={styles.info}>{t("common.loading")}</Text>}
 
-                {!loading && !loadError && items.length === 0 && (
-                    <Text style={styles.info}>No photos yet.</Text>
+                {!loading && !loadFailed && items.length === 0 && (
+                    <Text style={styles.info}>{t("memory.noPhotos")}</Text>
                 )}
 
                 {items.map((item) => (
@@ -269,7 +271,7 @@ export default function ManageMemoriesScreen() {
                             </View>
                         </View>
                         <BigButton
-                            label="Delete"
+                            label={t("common.delete")}
                             variant="neutral"
                             onPress={() => confirmDelete(item)}
                             height={48}
@@ -278,7 +280,7 @@ export default function ManageMemoriesScreen() {
                 ))}
 
                 <View style={styles.backWrap}>
-                    <BigButton label="Back" variant="neutral" onPress={goBack} />
+                    <BigButton label={t("common.back")} variant="neutral" onPress={goBack} />
                 </View>
             </ScrollView>
         </SafeAreaView>

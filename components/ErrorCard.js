@@ -1,20 +1,18 @@
 import { View, Text, StyleSheet } from "react-native";
 import BigButton from "./BigButton";
+import { useLanguage } from "../context/LanguageContext";
 import { COLORS, FONT, SPACING, RADIUS } from "../constants/theme";
 
-export default function ErrorCard({
-  title = "Something went wrong",
-  message,
-  onRetry,
-  retrying = false,
-}) {
+export default function ErrorCard({ title, message, onRetry, retrying = false }) {
+  const { t } = useLanguage();
+
   return (
     <View style={styles.card} accessibilityRole="alert">
-      <Text style={styles.title}>{title}</Text>
+      <Text style={styles.title}>{title || t("error.default")}</Text>
       {!!message && <Text style={styles.body}>{message}</Text>}
       {!!onRetry && (
         <BigButton
-          label="Try again"
+          label={t("common.tryAgain")}
           variant="primary"
           loading={retrying}
           onPress={onRetry}

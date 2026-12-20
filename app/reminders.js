@@ -11,6 +11,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Redirect, useRouter } from "expo-router";
 import { useAuth } from "../context/AuthContext";
+import { useLanguage } from "../context/LanguageContext";
 import { supabase } from "../lib/supabase";
 import BigButton from "../components/BigButton";
 import DateTimeField from "../components/DateTimeField";
@@ -29,11 +30,12 @@ function defaultEventTime() {
 
 export default function RemindersScreen() {
     const { familyId, role } = useAuth();
+    const { t } = useLanguage();
     const router = useRouter();
 
     const [items, setItems] = useState([]);
     const [loading, setLoading] = useState(true);
-    const [loadError, setLoadError] = useState(null);
+    const [loadFailed, setLoadFailed] = useState(false);
     const [refreshing, setRefreshing] = useState(false);
     const [title, setTitle] = useState("");
     const [notes, setNotes] = useState("");
@@ -56,10 +58,10 @@ export default function RemindersScreen() {
 
         if (error) {
             console.log("Error loading reminders:", error.message);
-            setLoadError("We couldn't load the reminders.");
+            setLoadFailed(true);
         } else {
             setItems(data);
-            setLoadError(null);
+            setLoadFailed(false);
         }
         setLoading(false);
     }, [familyId]);
@@ -85,11 +87,11 @@ export default function RemindersScreen() {
         const cleanTitle = title.trim();
 
         if (!cleanTitle) {
-            Alert.alert("Missing info", "Please enter what the reminder is for.");
+            Alert.alert(t("auth.missingInfo"), t("reminders.missingTitle"));
             return;
         }
         if (when.getTime() <= Date.now()) {
-            Alert.alert("Pick a future time", "The date and time must be in the future.");
+            Alert.alert(t("reminders.pastTimeTitle"), t("reminders.pastTimeBody"));
             return;
         }
 
@@ -105,7 +107,7 @@ export default function RemindersScreen() {
         if (error) {
             console.log("Add reminder failed:", error.message);
             hapticError();
-            Alert.alert("Could not save", "That did not save. Please check your connection and try again.");
+            Alert.alert(t("common.saveFailedTitle"), t("common.saveFailedBody"));
             return;
         }
 
@@ -117,9 +119,9 @@ export default function RemindersScreen() {
     }
 
     function confirmDelete(item) {
-        Alert.alert("Delete reminder?", item.title, [
-            { text: "Cancel", style: "cancel" },
-            { text: "Delete", style: "destructive", onPress: () => deleteReminder(item) },
+        Alert.alert(t("reminders.deleteTitle"), item.title, [
+            { text: t("common.cancel"), style: "cancel" },
+            { text: t("common.delete"), style: "destructive", onPress: () => deleteReminder(item) },
         ]);
     }
 
@@ -133,7 +135,7 @@ export default function RemindersScreen() {
         if (error || !data || data.length === 0) {
             console.log("Delete reminder failed:", error ? error.message : "no rows deleted");
             hapticError();
-            Alert.alert("Could not delete", "Please try again.");
+            Alert.alert(t("common.deleteFailedTitle"), t("common.deleteFailedBody"));
             return;
         }
 
@@ -161,33 +163,33 @@ export default function RemindersScreen() {
                 refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
             >
                 <Text style={styles.heading} accessibilityRole="header">
-                    Reminders
+                    {t("reminders.title")}
                 </Text>
 
                 <View style={styles.card}>
-                    <Text style={styles.sectionTitle}>Add a reminder</Text>
+                    <Text style={styles.sectionTitle}>{t("reminders.add")}</Text>
 
                     <TextInput
                         style={styles.input}
-                        placeholder="e.g. Dinner reservation"
+                        placeholder={t("reminders.titlePlaceholder")}
                         placeholderTextColor="#6B7280"
-                        accessibilityLabel="What is the reminder for"
+                        accessibilityLabel={t("reminders.titleLabel")}
                         value={title}
                         onChangeText={setTitle}
                     />
                     <TextInput
                         style={styles.input}
-                        placeholder="Where, or anything to remember (optional)"
+                        placeholder={t("reminders.notesPlaceholder")}
                         placeholderTextColor="#6B7280"
-                        accessibilityLabel="Notes"
+                        accessibilityLabel={t("reminders.notesLabel")}
                         value={notes}
                         onChangeText={setNotes}
                     />
 
-                    <DateTimeField label="When" value={when} onChange={setWhen} />
+                    <DateTimeField label={t("reminders.when")} value={when} onChange={setWhen} />
 
                     <BigButton
-                        label="Save reminder"
+                        label={t("reminders.save")}
                         variant="primary"
                         loading={saving}
                         onPress={addReminder}
@@ -195,18 +197,18 @@ export default function RemindersScreen() {
                     />
                 </View>
 
-                <Text style={styles.sectionTitle}>Coming up</Text>
+                <Text style={styles.sectionTitle}>{t("reminders.comingUp")}</Text>
 
-                {!!loadError && <ErrorCard message={loadError} onRetry={load} />}
+                {loadFailed && <ErrorCard message={t("reminders.loadFailed")} onRetry={load} />}
 
-                {loading && !loadError && <Text style={styles.info}>Loading...</Text>}
+                {loading && !loadFailed && <Text style={styles.info}>{t("common.loading")}</Text>}
 
-                {!loading && !loadError && items.length === 0 && (
-                    <Text style={styles.info}>No reminders yet.</Text>
+                {!loading && !loadFailed && items.length === 0 && (
+                    <Text style={styles.info}>{t("reminders.none")}</Text>
                 )}
 
                 {items.map((item) => {
-                    const whenText = describeWhen(new Date(item.event_at));
+                    const whenText = describeWhen(new Date(item.event_at), t);
                     return (
                         <View key={item.id} style={styles.itemCard}>
                             <View
@@ -218,18 +220,18 @@ export default function RemindersScreen() {
                                 {!!item.notes && <Text style={styles.itemNotes}>{item.notes}</Text>}
                             </View>
                             <BigButton
-                                label="Delete"
+                                label={t("common.delete")}
                                 variant="neutral"
                                 onPress={() => confirmDelete(item)}
                                 height={48}
-                                accessibilityLabel={`Delete reminder ${item.title}`}
+                                accessibilityLabel={t("reminders.deleteA11y", { title: item.title })}
                             />
                         </View>
                     );
                 })}
 
                 <View style={styles.backWrap}>
-                    <BigButton label="Back" variant="neutral" onPress={goBack} />
+                    <BigButton label={t("common.back")} variant="neutral" onPress={goBack} />
                 </View>
             </ScrollView>
         </SafeAreaView>

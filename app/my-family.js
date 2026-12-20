@@ -4,6 +4,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import * as Speech from "expo-speech";
 import { useAuth } from "../context/AuthContext";
+import { useLanguage } from "../context/LanguageContext";
 import { supabase } from "../lib/supabase";
 import { attachPhotoUrls } from "../lib/memoryPhotos";
 import BigButton from "../components/BigButton";
@@ -14,6 +15,7 @@ import { COLORS, FONT, SPACING, RADIUS } from "../constants/theme";
 
 export default function MyFamilyScreen() {
     const { familyId } = useAuth();
+    const { t, locale } = useLanguage();
     const router = useRouter();
 
     const [people, setPeople] = useState([]);
@@ -62,7 +64,10 @@ export default function MyFamilyScreen() {
 
     function speak(person) {
         Speech.stop();
-        Speech.speak(`This is ${person.person_name}, your ${person.relationship}.`, { rate: 0.85 });
+        Speech.speak(
+            t("memory.speakPerson", { name: person.person_name, relationship: person.relationship }),
+            { language: locale, rate: 0.85 }
+        );
     }
 
     useEffect(() => {
@@ -97,25 +102,25 @@ export default function MyFamilyScreen() {
         <SafeAreaView style={styles.safe} edges={["top", "bottom"]}>
             <ScrollView contentContainerStyle={styles.content}>
                 <Text style={styles.heading} accessibilityRole="header">
-                    My Family
+                    {t("elderly.myFamily")}
                 </Text>
 
-                {loading && <Text style={styles.info}>Loading...</Text>}
+                {loading && <Text style={styles.info}>{t("common.loading")}</Text>}
 
                 {failed && !current && (
                     <ErrorCard
-                        title="Could not load photos"
-                        message="Please check your internet connection."
+                        title={t("memory.loadFailedTitle")}
+                        message={t("common.checkConnection")}
                         onRetry={load}
                     />
                 )}
 
                 {!loading && !failed && !familyId && (
-                    <Text style={styles.info}>Ask your caregiver to add you to their family group.</Text>
+                    <Text style={styles.info}>{t("elderly.notConnectedBody")}</Text>
                 )}
 
                 {!loading && !failed && familyId && people.length === 0 && (
-                    <Text style={styles.info}>No family photos yet. Your caregiver can add them.</Text>
+                    <Text style={styles.info}>{t("memory.empty")}</Text>
                 )}
 
                 {current && (
@@ -125,33 +130,35 @@ export default function MyFamilyScreen() {
                                 source={{ uri: current.photoUrl }}
                                 style={styles.photo}
                                 resizeMode="cover"
-                                accessibilityLabel={`Photo of ${current.person_name}`}
+                                accessibilityLabel={t("memory.photoOf", { name: current.person_name })}
                             />
                         ) : (
                             <View style={[styles.photo, styles.photoMissing]}>
-                                <Text style={styles.photoMissingText}>Photo not available</Text>
+                                <Text style={styles.photoMissingText}>{t("memory.photoMissing")}</Text>
                             </View>
                         )}
 
                         <Text style={styles.name}>{current.person_name}</Text>
-                        <Text style={styles.relationship}>Your {current.relationship}</Text>
+                        <Text style={styles.relationship}>
+                            {t("memory.yourRelationship", { relationship: current.relationship })}
+                        </Text>
 
-                        <BigButton label="Hear again" variant="primary" onPress={() => speak(current)} />
+                        <BigButton label={t("memory.hearAgain")} variant="primary" onPress={() => speak(current)} />
 
                         {people.length > 1 && (
                             <View>
                                 <Text style={styles.counter}>
-                                    {index + 1} of {people.length}
+                                    {t("memory.counter", { current: index + 1, total: people.length })}
                                 </Text>
-                                <BigButton label="Next person" variant="success" onPress={showNext} />
-                                <BigButton label="Previous person" variant="neutral" onPress={showPrevious} />
+                                <BigButton label={t("memory.next")} variant="success" onPress={showNext} />
+                                <BigButton label={t("memory.previous")} variant="neutral" onPress={showPrevious} />
                             </View>
                         )}
                     </View>
                 )}
 
                 <View style={styles.backWrap}>
-                    <BigButton label="Back" variant="neutral" onPress={goBack} />
+                    <BigButton label={t("common.back")} variant="neutral" onPress={goBack} />
                 </View>
             </ScrollView>
         </SafeAreaView>

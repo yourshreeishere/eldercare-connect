@@ -1,19 +1,13 @@
 import { Platform, View, Text, StyleSheet } from "react-native";
 import DateTimePicker, { DateTimePickerAndroid } from "@react-native-community/datetimepicker";
 import BigButton from "./BigButton";
+import { useLanguage } from "../context/LanguageContext";
+import { formatDateTime } from "../lib/describeWhen";
 import { COLORS, FONT, SPACING } from "../constants/theme";
 
-function formatValue(date) {
-    return date.toLocaleString([], {
-        weekday: "short",
-        day: "numeric",
-        month: "short",
-        hour: "numeric",
-        minute: "2-digit",
-    });
-}
-
 export default function DateTimeField({ label, value, onChange }) {
+    const { t } = useLanguage();
+
     function openAndroidPicker() {
         DateTimePickerAndroid.open({
             value,
@@ -43,10 +37,10 @@ export default function DateTimeField({ label, value, onChange }) {
     return (
         <View style={styles.wrap}>
             <Text style={styles.label}>{label}</Text>
-            <Text style={styles.value}>{formatValue(value)}</Text>
+            <Text style={styles.value}>{formatDateTime(value, t)}</Text>
             {Platform.OS === "android" ? (
                 <BigButton
-                    label="Change date and time"
+                    label={t("reminders.changeDateTime")}
                     variant="neutral"
                     onPress={openAndroidPicker}
                     height={56}
