@@ -2,6 +2,7 @@
   "expo": {
     "name": "eldercare-connect",
     "slug": "eldercare-connect",
+    "scheme": "eldercare-connect",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -27,7 +28,8 @@
     },
     "plugins": [
       "expo-router",
-      "expo-status-bar"
+      "expo-status-bar",
+      "@react-native-community/datetimepicker"
     ]
   }
 }
