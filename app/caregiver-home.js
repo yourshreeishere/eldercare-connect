@@ -13,12 +13,14 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useAuth } from "../context/AuthContext";
 import { supabase } from "../lib/supabase";
 import BigButton from "../components/BigButton";
+import { useRouter } from "expo-router";
 import LogCard from "../components/LogCard";
 import useRealtimeRefresh from "../hooks/useRealtimeRefresh";
 import { COLORS, FONT, SPACING, RADIUS } from "../constants/theme";
 
 export default function CaregiverHome() {
   const { familyId, signOut } = useAuth();
+  const router = useRouter();
   const [meds, setMeds] = useState([]);
   const [emergencyProfiles, setEmergencyProfiles] = useState([]);
   const [loadingData, setLoadingData] = useState(true);
@@ -126,6 +128,18 @@ export default function CaregiverHome() {
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
       >
         <Text style={styles.heading}>Caregiver Dashboard</Text>
+        <BigButton
+          label="Manage reminders"
+          variant="neutral"
+          onPress={() => router.push("/reminders")}
+          height={56}
+        />
+        <BigButton
+          label="Manage Memory Lane"
+          variant="neutral"
+          onPress={() => router.push("/manage-memories")}
+          height={56}
+        />
 
         {hasEmergency && (
           <View style={styles.emergencyBanner}>

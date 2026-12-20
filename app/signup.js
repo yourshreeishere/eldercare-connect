@@ -20,7 +20,10 @@ export default function SignupScreen() {
   const router = useRouter();
 
   async function handleSignup() {
-    if (!email || !password) {
+    const cleanEmail = email.trim();
+    const cleanCode = familyCode.replace(/\s/g, "");
+
+    if (!cleanEmail || !password) {
       Alert.alert("Missing info", "Please enter an email and password.");
       return;
     }
@@ -28,23 +31,25 @@ export default function SignupScreen() {
       Alert.alert("Missing info", "Please select Caregiver or Elderly User.");
       return;
     }
-    if (selectedRole === "elderly" && !familyCode.trim()) {
+    if (selectedRole === "elderly" && !cleanCode) {
       Alert.alert("Missing info", "Please enter the family code your caregiver gave you.");
       return;
     }
 
     setSubmitting(true);
 
-    let resolvedFamilyId = null;
-
     if (selectedRole === "elderly") {
-      const { data: familyRow, error: familyLookupError } = await supabase
-        .from("families")
-        .select("id")
-        .eq("id", familyCode.trim())
-        .single();
+      const { data: isValid, error: checkError } = await supabase.rpc(
+        "family_code_is_valid",
+        { code: cleanCode }
+      );
 
-      if (familyLookupError || !familyRow) {
+      if (checkError) {
+        setSubmitting(false);
+        Alert.alert("Something went wrong", "Could not check the family code. Please try again.");
+        return;
+      }
+      if (!isValid) {
         setSubmitting(false);
         Alert.alert(
           "Invalid family code",
@@ -52,47 +57,23 @@ export default function SignupScreen() {
         );
         return;
       }
-      resolvedFamilyId = familyRow.id;
     }
 
-    const { data, error } = await supabase.auth.signUp({
-      email: email.trim(),
+    const { error } = await supabase.auth.signUp({
+      email: cleanEmail,
       password: password,
-    });
-
-    if (error) {
-      setSubmitting(false);
-      Alert.alert("Signup failed", error.message);
-      return;
-    }
-
-    const newUserId = data.user.id;
-
-    if (selectedRole === "caregiver") {
-      const { data: newFamily, error: createFamilyError } = await supabase
-        .from("families")
-        .insert({ name: `${email.trim()}'s Family` })
-        .select("id")
-        .single();
-
-      if (createFamilyError) {
-        setSubmitting(false);
-        Alert.alert("Account created, but family setup failed", createFamilyError.message);
-        return;
-      }
-      resolvedFamilyId = newFamily.id;
-    }
-
-    const { error: profileError } = await supabase.from("profiles").upsert({
-      id: newUserId,
-      role: selectedRole,
-      family_id: resolvedFamilyId,
+      options: {
+        data: {
+          role: selectedRole,
+          family_code: selectedRole === "elderly" ? cleanCode : null,
+        },
+      },
     });
 
     setSubmitting(false);
 
-    if (profileError) {
-      Alert.alert("Account created, but profile setup failed", profileError.message);
+    if (error) {
+      Alert.alert("Signup failed", error.message);
       return;
     }
 
@@ -134,6 +115,7 @@ export default function SignupScreen() {
           placeholder="Family code (from your caregiver)"
           placeholderTextColor="#999"
           autoCapitalize="none"
+          autoCorrect={false}
           value={familyCode}
           onChangeText={setFamilyCode}
         />

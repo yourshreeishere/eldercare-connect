@@ -11,11 +11,15 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useAuth } from "../context/AuthContext";
 import { supabase } from "../lib/supabase";
 import BigButton from "../components/BigButton";
+import UpcomingReminders from "../components/UpcomingReminders";
 import useRealtimeRefresh from "../hooks/useRealtimeRefresh";
+import { hapticSuccess, hapticWarning, hapticError } from "../lib/haptics";
 import { COLORS, FONT, SPACING, RADIUS, TAP } from "../constants/theme";
+import { useRouter } from "expo-router";
 
 export default function ElderlyHome() {
   const { familyId, profile, signOut, refreshProfile } = useAuth();
+  const router = useRouter();
   const [meds, setMeds] = useState([]);
   const [loadingMeds, setLoadingMeds] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -81,16 +85,19 @@ export default function ElderlyHome() {
     setUpdatingId(null);
 
     if (error) {
+      hapticError();
       Alert.alert("Could not save", "Please try again.");
       return;
     }
+
+    hapticSuccess();
     loadMeds();
   }
-
   async function triggerSOS() {
+    hapticWarning();
     Alert.alert(
       "Send emergency alert?",
-      "Your caregiver will be notified right away.",
+      "Your caregiver will be alerted.",
       [
         { text: "Cancel", style: "cancel" },
         {
@@ -105,17 +112,21 @@ export default function ElderlyHome() {
             setSosBusy(false);
 
             if (error) {
-              Alert.alert("Alert failed", "Please call your caregiver directly.");
+              hapticError();
+              Alert.alert("Alert failed", "Your alert was NOT sent. Please call your caregiver directly.");
               return;
             }
+            hapticSuccess();
             await refreshProfile();
-            Alert.alert("Alert sent", "Your caregiver has been notified.");
+            Alert.alert(
+              "Alert sent",
+              "Your alert has been sent. If this is urgent, please also call your caregiver."
+            );
           },
         },
       ]
     );
   }
-
   async function cancelSOS() {
     setSosBusy(true);
     await supabase
@@ -138,6 +149,12 @@ export default function ElderlyHome() {
       >
         <Text style={styles.greeting}>Hello</Text>
         <Text style={styles.subGreeting}>Here are your medicines today.</Text>
+        <UpcomingReminders />
+        <BigButton
+          label="My Family"
+          variant="primary"
+          onPress={() => router.push("/my-family")}
+        />
 
         {emergencyActive && (
           <View style={styles.emergencyBanner}>
