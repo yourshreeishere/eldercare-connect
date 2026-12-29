@@ -16,6 +16,12 @@ import { supabase } from "../lib/supabase";
 import BigButton from "../components/BigButton";
 import LanguagePicker from "../components/LanguagePicker";
 import UpcomingReminders from "../components/UpcomingReminders";
+import DateCard from "../components/DateCard";
+import NotificationCard from "../components/NotificationCard";
+import useReminderNotifications from "../hooks/useReminderNotifications";
+import CheckInCard from "../components/CheckInCard";
+import CallCaregiverCard from "../components/CallCaregiverCard";
+import ProfileCard from "../components/ProfileCard";
 import useRealtimeRefresh from "../hooks/useRealtimeRefresh";
 import useUpcomingReminders from "../hooks/useUpcomingReminders";
 import { describeWhen } from "../lib/describeWhen";
@@ -27,6 +33,7 @@ export default function ElderlyHome() {
   const { t, locale } = useLanguage();
   const router = useRouter();
   const upcoming = useUpcomingReminders();
+  const notifications = useReminderNotifications();
 
   const [meds, setMeds] = useState([]);
   const [loadingMeds, setLoadingMeds] = useState(true);
@@ -201,9 +208,15 @@ export default function ElderlyHome() {
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
       >
         <Text style={styles.greeting} accessibilityRole="header">
-          {t("elderly.hello")}
+          <Text style={styles.greeting} accessibilityRole="header">
+            {profile && profile.display_name
+              ? t("elderly.helloName", { name: profile.display_name })
+              : t("elderly.hello")}
+          </Text>
         </Text>
         <Text style={styles.subGreeting}>{t("elderly.subGreeting")}</Text>
+        <DateCard />
+        <CheckInCard />
 
         <BigButton label={t("elderly.readToMe")} variant="primary" onPress={readToMe} />
 
@@ -214,11 +227,18 @@ export default function ElderlyHome() {
           onRetry={upcoming.reload}
         />
 
+        <NotificationCard
+          permission={notifications.permission}
+          onRequest={notifications.request}
+        />
+
         <BigButton
           label={t("elderly.myFamily")}
           variant="primary"
           onPress={() => router.push("/my-family")}
         />
+
+        <CallCaregiverCard />
 
         {emergencyActive && (
           <View style={styles.emergencyBanner}>
@@ -284,7 +304,7 @@ export default function ElderlyHome() {
             />
           )}
         </View>
-
+        <ProfileCard />
         <View style={styles.languageSection}>
           <LanguagePicker />
         </View>

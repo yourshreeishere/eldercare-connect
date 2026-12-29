@@ -23,7 +23,7 @@ async function writeCachedProfile(profile) {
   try {
     await AsyncStorage.setItem(PROFILE_CACHE_KEY, JSON.stringify(profile));
   } catch (e) {
-    // Cache is best-effort.
+
   }
 }
 
@@ -31,7 +31,7 @@ async function clearCachedProfile() {
   try {
     await AsyncStorage.removeItem(PROFILE_CACHE_KEY);
   } catch (e) {
-    // Cache is best-effort.
+
   }
 }
 
@@ -79,7 +79,7 @@ export function AuthProvider({ children }) {
   async function fetchProfile(userId) {
     const { data, error } = await supabase
       .from("profiles")
-      .select("id, role, family_id, is_emergency")
+      .select("id, role, family_id, is_emergency, display_name, phone")
       .eq("id", userId)
       .maybeSingle();
 

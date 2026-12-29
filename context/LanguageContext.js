@@ -2,6 +2,8 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import core from "../locales/core";
 import features from "../locales/features";
+import daily from "../locales/daily";
+import family from "../locales/family";
 
 export const LANGUAGES = [
     { code: "en", nativeLabel: "English", locale: "en-IN" },
@@ -11,10 +13,16 @@ export const LANGUAGES = [
 
 const STORAGE_KEY = "eldercare-language";
 
+const packs = [core, features, daily, family];
+
+function mergePacks(code) {
+    return packs.reduce((all, pack) => ({ ...all, ...(pack[code] || {}) }), {});
+}
+
 const dictionaries = {
-    en: { ...core.en, ...features.en },
-    hi: { ...core.hi, ...features.hi },
-    mr: { ...core.mr, ...features.mr },
+    en: mergePacks("en"),
+    hi: mergePacks("hi"),
+    mr: mergePacks("mr"),
 };
 
 const LanguageContext = createContext(undefined);

@@ -17,6 +17,8 @@ import { supabase } from "../lib/supabase";
 import BigButton from "../components/BigButton";
 import LogCard from "../components/LogCard";
 import LanguagePicker from "../components/LanguagePicker";
+import FamilyStatusCard from "../components/FamilyStatusCard";
+import ProfileCard from "../components/ProfileCard";
 import useRealtimeRefresh from "../hooks/useRealtimeRefresh";
 import { hapticSuccess, hapticError } from "../lib/haptics";
 import { COLORS, FONT, SPACING, RADIUS } from "../constants/theme";
@@ -171,7 +173,7 @@ export default function CaregiverHome() {
             </View>
           </View>
         )}
-
+        <FamilyStatusCard />
         {!loadingData && familyId && (
           <View style={styles.codeCard}>
             <Text style={styles.codeLabel}>{t("caregiver.familyCode")}</Text>
@@ -217,7 +219,7 @@ export default function CaregiverHome() {
             updatedAt={med.updated_at}
           />
         ))}
-
+        <ProfileCard />
         <View style={styles.languageSection}>
           <LanguagePicker />
         </View>

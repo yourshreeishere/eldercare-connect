@@ -14,12 +14,15 @@ import { useRouter, Link } from "expo-router";
 import { supabase } from "../lib/supabase";
 import LanguagePicker from "../components/LanguagePicker";
 import { useLanguage } from "../context/LanguageContext";
+import { nameError, phoneError } from "../lib/profileFields";
 import { COLORS, FONT, SPACING, RADIUS } from "../constants/theme";
 
 export default function SignupScreen() {
   const { t } = useLanguage();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [displayName, setDisplayName] = useState("");
+  const [phone, setPhone] = useState("");
   const [selectedRole, setSelectedRole] = useState(null);
   const [familyCode, setFamilyCode] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -43,6 +46,12 @@ export default function SignupScreen() {
     }
     if (selectedRole === "elderly" && !cleanCode) {
       Alert.alert(t("auth.missingInfo"), t("auth.enterFamilyCode"));
+      return;
+    }
+
+    const problem = nameError(displayName) || phoneError(phone);
+    if (problem) {
+      Alert.alert(t("profile.invalidTitle"), t(problem));
       return;
     }
 
@@ -72,6 +81,8 @@ export default function SignupScreen() {
         data: {
           role: selectedRole,
           family_code: selectedRole === "elderly" ? cleanCode : null,
+          display_name: displayName.trim() ? displayName.trim() : null,
+          phone: phone.trim() ? phone.trim() : null,
         },
       },
     });
@@ -133,6 +144,25 @@ export default function SignupScreen() {
             onChangeText={setFamilyCode}
           />
         )}
+
+        <TextInput
+          style={styles.input}
+          placeholder={t("profile.nameLabel")}
+          placeholderTextColor="#6B7280"
+          accessibilityLabel={t("profile.nameLabel")}
+          value={displayName}
+          onChangeText={setDisplayName}
+        />
+
+        <TextInput
+          style={styles.input}
+          placeholder={t("profile.phoneLabel")}
+          placeholderTextColor="#6B7280"
+          accessibilityLabel={t("profile.phoneLabel")}
+          keyboardType="phone-pad"
+          value={phone}
+          onChangeText={setPhone}
+        />
 
         <TextInput
           style={styles.input}
